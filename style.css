@@ -25,7 +25,7 @@ body {
   padding-bottom: 40px;
 }
 
-/* Pantalla de Login */
+/* Pantalla de Login con Flip 3D */
 .login-screen {
   display: flex;
   justify-content: center;
@@ -34,22 +34,116 @@ body {
   padding: 20px;
 }
 
-.login-card {
+.flip-scene {
   width: 100%;
-  max-width: 360px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  max-width: 390px;
+  perspective: 1200px;
 }
 
-.login-card h2 {
+.flip-card {
+  position: relative;
+  width: 100%;
+  min-height: 410px;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-front {
+  transform: rotateY(0deg);
+  border-color: rgba(46, 138, 168, 0.6);
+  box-shadow: 0 14px 36px rgba(46, 138, 168, 0.14);
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+  border-color: rgba(92, 224, 158, 0.6);
+  box-shadow: 0 14px 36px rgba(92, 224, 158, 0.14);
+}
+
+.auth-header {
   text-align: center;
-  font-size: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.auth-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 2px;
+}
+
+.badge-login {
+  background: rgba(46, 138, 168, 0.2);
+  color: var(--libre-txt);
+}
+
+.badge-register {
+  background: var(--paid-bg);
+  color: var(--paid-txt);
+}
+
+.flip-face h2 {
+  text-align: center;
+  font-size: 1.35rem;
   margin-bottom: 0;
+}
+
+.flip-face .muted {
+  margin-bottom: 2px;
+  font-size: 0.82rem;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.btn-register {
+  background: var(--paid-txt);
+  color: #0b1f15;
+}
+
+.btn-register:hover {
+  background: #4cd18e;
+}
+
+.auth-switch {
+  width: 100%;
+  font-size: 0.84rem;
 }
 
 .login-error {
   color: var(--danger);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.login-success {
+  color: var(--paid-txt);
   font-size: 0.85rem;
   text-align: center;
 }

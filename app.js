@@ -9,7 +9,6 @@ let metas = [];
 let depositos = [];
 let gastos = [];
 let saldos = [];
-let modoRegistro = false;
 
 // Muestra hasta 2 decimales solo cuando existen (ej. $40.000 o $4.444,44)
 const fmtCOP = (n) => {
@@ -51,22 +50,34 @@ function bindEvents() {
   document.getElementById("form-gasto").addEventListener("submit", guardarGasto);
   document.getElementById("form-saldo").addEventListener("submit", guardarSaldo);
 
-  // Eventos de Login / Registro / Logout
-  const formLogin = document.getElementById("form-login");
-  if (formLogin) {
-    formLogin.addEventListener("submit", manejarAuth);
+  // Eventos de Flip 3D Login / Registro / Logout
+  const flipCard = document.getElementById("flip-card");
+  const btnToRegister = document.getElementById("btn-to-register");
+  const btnToLogin = document.getElementById("btn-to-login");
+
+  if (btnToRegister && flipCard) {
+    btnToRegister.addEventListener("click", () => {
+      document.getElementById("login-error").classList.add("hidden");
+      flipCard.classList.add("is-flipped");
+    });
   }
 
-  const btnToggleAuth = document.getElementById("btn-toggle-auth");
-  if (btnToggleAuth) {
-    btnToggleAuth.addEventListener("click", () => {
-      modoRegistro = !modoRegistro;
-      document.getElementById("auth-title").textContent = modoRegistro ? "Crear Cuenta" : "Iniciar Sesión";
-      document.getElementById("btn-auth-submit").textContent = modoRegistro ? "Registrarme" : "Entrar";
-      btnToggleAuth.textContent = modoRegistro ? "¿Ya tienes cuenta? Iniciar sesión" : "¿No tienes cuenta? Crear cuenta";
-      document.getElementById("login-error").classList.add("hidden");
-      document.getElementById("login-success").classList.add("hidden");
+  if (btnToLogin && flipCard) {
+    btnToLogin.addEventListener("click", () => {
+      document.getElementById("register-error").classList.add("hidden");
+      document.getElementById("register-success").classList.add("hidden");
+      flipCard.classList.remove("is-flipped");
     });
+  }
+
+  const formLogin = document.getElementById("form-login");
+  if (formLogin) {
+    formLogin.addEventListener("submit", iniciarSesion);
+  }
+
+  const formRegister = document.getElementById("form-register");
+  if (formRegister) {
+    formRegister.addEventListener("submit", crearCuenta);
   }
 
   const btnLogout = document.getElementById("btn-logout");
@@ -90,33 +101,13 @@ async function verificarSesion() {
   }
 }
 
-async function manejarAuth(e) {
+async function iniciarSesion(e) {
   e.preventDefault();
   const loginError = document.getElementById("login-error");
-  const loginSuccess = document.getElementById("login-success");
   loginError.classList.add("hidden");
-  loginSuccess.classList.add("hidden");
 
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
-
-  if (modoRegistro) {
-    const { data, error } = await db.auth.signUp({ email, password });
-    if (error) {
-      loginError.textContent = "Error al crear cuenta: " + error.message;
-      loginError.classList.remove("hidden");
-      return;
-    }
-
-    if (data.session) {
-      await crearTarifasIniciales();
-      await verificarSesion();
-    } else {
-      loginSuccess.textContent = "Cuenta creada. Revisa tu correo para confirmarla e inicia sesión.";
-      loginSuccess.classList.remove("hidden");
-    }
-    return;
-  }
 
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) {
@@ -126,6 +117,32 @@ async function manejarAuth(e) {
   }
 
   await verificarSesion();
+}
+
+async function crearCuenta(e) {
+  e.preventDefault();
+  const registerError = document.getElementById("register-error");
+  const registerSuccess = document.getElementById("register-success");
+  registerError.classList.add("hidden");
+  registerSuccess.classList.add("hidden");
+
+  const email = document.getElementById("reg-auth-email").value.trim();
+  const password = document.getElementById("reg-auth-password").value;
+
+  const { data, error } = await db.auth.signUp({ email, password });
+  if (error) {
+    registerError.textContent = "Error al crear cuenta: " + error.message;
+    registerError.classList.remove("hidden");
+    return;
+  }
+
+  if (data.session) {
+    await crearTarifasIniciales();
+    await verificarSesion();
+  } else {
+    registerSuccess.textContent = "Cuenta creada. Revisa tu correo para confirmarla e inicia sesión.";
+    registerSuccess.classList.remove("hidden");
+  }
 }
 
 async function crearTarifasIniciales() {
@@ -140,6 +157,8 @@ async function crearTarifasIniciales() {
 
 async function cerrarSesion() {
   await db.auth.signOut();
+  const flipCard = document.getElementById("flip-card");
+  if (flipCard) flipCard.classList.remove("is-flipped");
   await verificarSesion();
 }
 

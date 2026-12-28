@@ -8,26 +8,62 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- Pantalla de Inicio de Sesión / Registro -->
+  <!-- Pantalla de Inicio de Sesión / Registro con Flip 3D -->
   <div id="login-screen" class="login-screen">
-    <form id="form-login" class="card login-card">
-      <h2 id="auth-title">Iniciar Sesión</h2>
-      <p class="muted" style="text-align:center; margin-bottom:4px;">Registro de Trabajo y Pagos</p>
-      <label>
-        Correo
-        <input type="email" id="login-email" placeholder="tu@correo.com" required />
-      </label>
-      <label>
-        Contraseña
-        <input type="password" id="login-password" placeholder="Mínimo 6 caracteres" minlength="6" required />
-      </label>
-      <button type="submit" id="btn-auth-submit" class="btn-primary" style="margin-top:6px;">Entrar</button>
-      <button type="button" id="btn-toggle-auth" class="btn-secondary" style="font-size:0.85rem;">
-        ¿No tienes cuenta? Crear cuenta
-      </button>
-      <p id="login-error" class="login-error hidden"></p>
-      <p id="login-success" class="muted hidden" style="color:var(--paid-txt); text-align:center; margin:0;"></p>
-    </form>
+    <div class="flip-scene">
+      <div id="flip-card" class="flip-card">
+        <!-- Cara Frontal: Iniciar Sesión -->
+        <form id="form-login" class="card flip-face flip-front mode-login">
+          <div class="auth-header">
+            <span class="auth-badge badge-login">Acceso personal</span>
+            <h2>Iniciar Sesión</h2>
+            <p class="muted">Ingresa a tu panel de Registro de Trabajo y Pagos.</p>
+          </div>
+
+          <label>
+            Correo
+            <input type="email" id="login-email" placeholder="tu@correo.com" required />
+          </label>
+          <label>
+            Contraseña
+            <input type="password" id="login-password" placeholder="Mínimo 6 caracteres" minlength="6" required />
+          </label>
+
+          <button type="submit" class="btn-primary auth-submit">Entrar</button>
+          <button type="button" id="btn-to-register" class="btn-secondary auth-switch">
+            ¿No tienes cuenta? Crear cuenta →
+          </button>
+
+          <p id="login-error" class="login-error hidden"></p>
+        </form>
+
+        <!-- Cara Trasera: Crear Cuenta -->
+        <form id="form-register" class="card flip-face flip-back mode-register">
+          <div class="auth-header">
+            <span class="auth-badge badge-register">Nuevo usuario</span>
+            <h2>Crear Cuenta</h2>
+            <p class="muted">Tu espacio será privado y empezará desde $0.</p>
+          </div>
+
+          <label>
+            Correo
+            <input type="email" id="reg-auth-email" placeholder="tu@correo.com" required />
+          </label>
+          <label>
+            Contraseña
+            <input type="password" id="reg-auth-password" placeholder="Mínimo 6 caracteres" minlength="6" required />
+          </label>
+
+          <button type="submit" class="btn-primary auth-submit btn-register">Crear mi cuenta</button>
+          <button type="button" id="btn-to-login" class="btn-secondary auth-switch">
+            ← ¿Ya tienes cuenta? Iniciar sesión
+          </button>
+
+          <p id="register-error" class="login-error hidden"></p>
+          <p id="register-success" class="login-success hidden"></p>
+        </form>
+      </div>
+    </div>
   </div>
 
   <!-- Contenido Principal (oculto hasta iniciar sesión) -->

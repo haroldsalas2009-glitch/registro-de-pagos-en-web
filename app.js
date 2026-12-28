@@ -1,5 +1,5 @@
-const SUPABASE_URL = window.SUPABASE_URL;
-const SUPABASE_KEY = window.SUPABASE_KEY;
+window.SUPABASE_URL = "https://ybpvqtogqofxwafdqnax.supabase.co";
+window.SUPABASE_KEY = "sb_publishable_yJVDN0RX2ZocBVH4mwaFIg_FQx5Z3-D";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("reg-fecha").value = hoy;
   document.getElementById("gasto-fecha").value = hoy;
   bindEvents();
-  await cargarTodo();
+  await verificarSesion();
 });
 
 function bindEvents() {
@@ -49,6 +49,59 @@ function bindEvents() {
   document.getElementById("form-meta").addEventListener("submit", guardarMeta);
   document.getElementById("form-gasto").addEventListener("submit", guardarGasto);
   document.getElementById("form-saldo").addEventListener("submit", guardarSaldo);
+
+  // Eventos de Login y Logout
+  const formLogin = document.getElementById("form-login");
+  if (formLogin) {
+    formLogin.addEventListener("submit", iniciarSesion);
+  }
+
+  const btnLogout = document.getElementById("btn-logout");
+  if (btnLogout) {
+    btnLogout.addEventListener("click", cerrarSesion);
+  }
+}
+
+async function verificarSesion() {
+  const loginScreen = document.getElementById("login-screen");
+  const appContent = document.getElementById("app-content");
+
+  const { data: { session } } = await db.auth.getSession();
+  if (session) {
+    if (loginScreen) loginScreen.style.display = "none";
+    if (appContent) appContent.style.display = "block";
+    await cargarTodo();
+  } else {
+    if (loginScreen) loginScreen.style.display = "flex";
+    if (appContent) appContent.style.display = "none";
+  }
+}
+
+async function iniciarSesion(e) {
+  e.preventDefault();
+  const loginError = document.getElementById("login-error");
+  if (loginError) loginError.style.display = "none";
+
+  const email = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (loginError) {
+      loginError.textContent = "Correo o contraseña incorrectos.";
+      loginError.style.display = "block";
+    } else {
+      alert("Correo o contraseña incorrectos.");
+    }
+    return;
+  }
+
+  await verificarSesion();
+}
+
+async function cerrarSesion() {
+  await db.auth.signOut();
+  await verificarSesion();
 }
 
 async function cargarTodo() {

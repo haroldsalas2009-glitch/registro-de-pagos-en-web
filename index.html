@@ -8,254 +8,274 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <header class="topbar">
-    <h1>Registro de Trabajo y Pagos</h1>
-    <button id="btn-toggle-tarifas" class="btn-secondary">⚙️ Tarifas</button>
-  </header>
+  <!-- Pantalla de Inicio de Sesión -->
+  <div id="login-screen" class="login-screen">
+    <form id="form-login" class="card login-card">
+      <h2>Iniciar Sesión</h2>
+      <p class="muted" style="text-align:center; margin-bottom:4px;">Registro de Trabajo y Pagos</p>
+      <label>
+        Correo
+        <input type="email" id="login-email" placeholder="tu@correo.com" required />
+      </label>
+      <label>
+        Contraseña
+        <input type="password" id="login-password" placeholder="••••••••" required />
+      </label>
+      <button type="submit" class="btn-primary" style="margin-top:6px;">Entrar</button>
+      <p id="login-error" class="login-error hidden"></p>
+    </form>
+  </div>
 
-  <main class="container">
-    <!-- Panel desplegable de tarifas -->
-    <section id="panel-tarifas" class="card hidden">
-      <h2>Tarifas Base (COP)</h2>
-      <p class="muted">Si cambias estos valores (puedes usar decimales), se actualizan en tu base de datos y en los nuevos registros.</p>
-      <div id="lista-tarifas" class="tarifas-grid"></div>
-    </section>
+  <!-- Contenido Principal (oculto hasta iniciar sesión) -->
+  <div id="app-content" style="display:none;">
+    <header class="topbar">
+      <h1>Registro de Trabajo y Pagos</h1>
+      <div class="topbar-actions">
+        <button id="btn-toggle-tarifas" class="btn-secondary">⚙️ Tarifas</button>
+        <button id="btn-logout" class="btn-secondary">Salir</button>
+      </div>
+    </header>
 
-    <!-- Tarjetas de resumen (5 KPIs) -->
-    <section class="kpis kpis-5">
-      <div class="kpi-card total">
-        <span>Total Generado</span>
-        <strong id="kpi-total">$0</strong>
-      </div>
-      <div class="kpi-card pagado">
-        <span>Ya Pagado</span>
-        <strong id="kpi-pagado">$0</strong>
-      </div>
-      <div class="kpi-card espera">
-        <span>En Espera</span>
-        <strong id="kpi-espera">$0</strong>
-      </div>
-      <div class="kpi-card gastos">
-        <span>Total Gastos</span>
-        <strong id="kpi-gastos">$0</strong>
-      </div>
-      <div class="kpi-card libre">
-        <span>Libre (Sin Depositar)</span>
-        <strong id="kpi-libre">$0</strong>
-      </div>
-    </section>
-    <!-- Dinero guardado previamente (Saldo Inicial: Físico / Digital) -->
-    <section class="card">
-      <div class="section-head">
-        <h2>Dinero Guardado (Físico / Digital)</h2>
-        <span class="muted" id="resumen-guardado" style="margin:0;">Físico: $0 · Digital: $0</span>
-      </div>
+    <main class="container">
+      <!-- Panel desplegable de tarifas -->
+      <section id="panel-tarifas" class="card hidden">
+        <h2>Tarifas Base (COP)</h2>
+        <p class="muted">Si cambias estos valores (puedes usar decimales), se actualizan en tu base de datos y en los nuevos registros.</p>
+        <div id="lista-tarifas" class="tarifas-grid"></div>
+      </section>
 
-      <form id="form-saldo" class="form-grid">
-        <label>
-          Descripción
-          <input type="text" id="saldo-descripcion" placeholder="Ej. Ahorros anteriores, billetes guardados" required />
-        </label>
-        <label>
-          ¿Dónde está?
-          <select id="saldo-ubicacion">
-            <option value="Físico">Físico (Efectivo)</option>
-            <option value="Digital">Digital (Cuenta / Billetera)</option>
-          </select>
-        </label>
-        <label>
-          Monto (COP)
-          <input type="number" id="saldo-monto" step="any" min="0.01" placeholder="Ej. 150000" required />
-        </label>
-        <label class="full">
-          Nota (opcional)
-          <input type="text" id="saldo-nota" placeholder="Ej. Dinero que tenía antes de usar la app" />
-        </label>
-        <div class="full form-footer" style="justify-content:flex-end;">
-          <button type="submit" class="btn-primary">Agregar dinero guardado</button>
+      <!-- Tarjetas de resumen (5 KPIs) -->
+      <section class="kpis kpis-5">
+        <div class="kpi-card total">
+          <span>Total Generado</span>
+          <strong id="kpi-total">$0</strong>
         </div>
-      </form>
-
-      <div class="table-wrap" style="margin-top:12px;">
-        <table>
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Descripción</th>
-              <th>Ubicación</th>
-              <th>Monto</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-saldos"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Metas con depósitos, barra de progreso y botón Completada -->
-    <section class="card">
-      <div class="section-head">
-        <h2>Metas y Depósitos</h2>
-        <button id="btn-toggle-meta" class="btn-small">+ Nueva meta</button>
-      </div>
-
-      <form id="form-meta" class="form-inline hidden">
-        <input type="text" id="meta-nombre" placeholder="Nombre de la meta (ej. Ahorro PC)" required />
-        <input type="number" id="meta-objetivo" step="any" placeholder="Monto objetivo ($)" min="0.01" required />
-        <select id="meta-contar">
-          <option value="Depositado">Progreso: Solo Depositado</option>
-          <option value="Total">Progreso: Depositado + Por depositar</option>
-        </select>
-        <button type="submit" class="btn-primary">Guardar meta</button>
-      </form>
-
-      <div id="lista-metas" class="metas-list"></div>
-    </section>
-
-    <!-- Sección de Gastos Mensuales y Únicos -->
-    <section class="card">
-      <div class="section-head">
-        <h2>Gastos (Mensuales / Únicos)</h2>
-        <span class="muted" id="resumen-gastos-mes" style="margin:0;">Mensuales fijos: $0</span>
-      </div>
-
-      <form id="form-gasto" class="form-grid">
-        <label>
-          Fecha
-          <input type="date" id="gasto-fecha" required />
-        </label>
-        <label>
-          Descripción / Gasto
-          <input type="text" id="gasto-descripcion" placeholder="Ej. Transporte, comida, suscripción" required />
-        </label>
-        <label>
-          Categoría
-          <select id="gasto-categoria">
-            <option value="Transporte">Transporte</option>
-            <option value="Comida">Comida</option>
-            <option value="Servicios">Servicios / Suscripciones</option>
-            <option value="Personal">Personal</option>
-            <option value="Otro">Otro</option>
-          </select>
-        </label>
-        <label>
-          Monto (COP)
-          <input type="number" id="gasto-monto" step="any" min="0.01" placeholder="Ej. 12000" required />
-        </label>
-        <label>
-          Frecuencia
-          <select id="gasto-frecuencia">
-            <option value="Mensual">Mensual (fijo)</option>
-            <option value="Único">Único (puntual)</option>
-          </select>
-        </label>
-        <label>
-          Nota (opcional)
-          <input type="text" id="gasto-nota" placeholder="Detalle adicional..." />
-        </label>
-        <div class="full form-footer" style="justify-content:flex-end;">
-          <button type="submit" class="btn-primary">Guardar gasto</button>
+        <div class="kpi-card pagado">
+          <span>Ya Pagado</span>
+          <strong id="kpi-pagado">$0</strong>
         </div>
-      </form>
-
-      <div class="table-wrap" style="margin-top:14px;">
-        <table>
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Descripción</th>
-              <th>Categoría</th>
-              <th>Frecuencia</th>
-              <th>Monto</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-gastos"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Formulario de nuevo registro -->
-    <section class="card">
-      <h2>Registrar trabajo</h2>
-      <form id="form-registro" class="form-grid">
-        <label>
-          Fecha
-          <input type="date" id="reg-fecha" required />
-        </label>
-        <label>
-          Descripción / Trabajo
-          <input type="text" id="reg-descripcion" placeholder="Ej. Turno / servicio realizado" required />
-        </label>
-        <label>
-          Modalidad
-          <select id="reg-modalidad" required>
-            <option value="Día">Día</option>
-            <option value="Medio día">Medio día</option>
-            <option value="Horas">Horas</option>
-            <option value="Semanal">Semanal</option>
-            <option value="Mensual">Mensual</option>
-          </select>
-        </label>
-        <label>
-          Cantidad / Horas / Días
-          <input type="number" id="reg-cantidad" step="any" min="0.01" value="1" required />
-        </label>
-        <label>
-          Tarifa unitaria (COP)
-          <input type="number" id="reg-tarifa" step="any" min="0" required />
-        </label>
-        <label>
-          Estado
-          <select id="reg-estado" required>
-            <option value="En espera">En espera</option>
-            <option value="Pagado">Pagado</option>
-          </select>
-        </label>
-        <label class="full">
-          Notas (opcional)
-          <input type="text" id="reg-notas" placeholder="Detalles adicionales..." />
-        </label>
-        <div class="full form-footer">
-          <span class="preview-pago">Pago debido: <strong id="preview-total">$0</strong></span>
-          <button type="submit" class="btn-primary">Guardar registro</button>
+        <div class="kpi-card espera">
+          <span>En Espera</span>
+          <strong id="kpi-espera">$0</strong>
         </div>
-      </form>
-    </section>
+        <div class="kpi-card gastos">
+          <span>Total Gastos</span>
+          <strong id="kpi-gastos">$0</strong>
+        </div>
+        <div class="kpi-card libre">
+          <span>Libre (Sin Depositar)</span>
+          <strong id="kpi-libre">$0</strong>
+        </div>
+      </section>
 
-    <!-- Tabla de registros -->
-    <section class="card">
-      <div class="section-head">
-        <h2>Historial de registros</h2>
-        <select id="filtro-estado" class="filtro">
-          <option value="Todos">Todos</option>
-          <option value="Pagado">Solo Pagados</option>
-          <option value="En espera">Solo En espera</option>
-        </select>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Descripción</th>
-              <th>Modalidad</th>
-              <th>Cant.</th>
-              <th>Pago Debido</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-registros"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-  
-  <script src="config.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+      <!-- Dinero guardado previamente (Saldo Inicial: Físico / Digital) -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Dinero Guardado (Físico / Digital)</h2>
+          <span class="muted" id="resumen-guardado" style="margin:0;">Físico: $0 · Digital: $0</span>
+        </div>
+
+        <form id="form-saldo" class="form-grid">
+          <label>
+            Descripción
+            <input type="text" id="saldo-descripcion" placeholder="Ej. Ahorros anteriores, billetes guardados" required />
+          </label>
+          <label>
+            ¿Dónde está?
+            <select id="saldo-ubicacion">
+              <option value="Físico">Físico (Efectivo)</option>
+              <option value="Digital">Digital (Cuenta / Billetera)</option>
+            </select>
+          </label>
+          <label>
+            Monto (COP)
+            <input type="number" id="saldo-monto" step="any" min="0.01" placeholder="Ej. 150000" required />
+          </label>
+          <label class="full">
+            Nota (opcional)
+            <input type="text" id="saldo-nota" placeholder="Ej. Dinero que tenía antes de usar la app" />
+          </label>
+          <div class="full form-footer" style="justify-content:flex-end;">
+            <button type="submit" class="btn-primary">Agregar dinero guardado</button>
+          </div>
+        </form>
+
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Descripción</th>
+                <th>Ubicación</th>
+                <th>Monto</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-saldos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Metas con depósitos, barra de progreso y botón Completada -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Metas y Depósitos</h2>
+          <button id="btn-toggle-meta" class="btn-small">+ Nueva meta</button>
+        </div>
+
+        <form id="form-meta" class="form-inline hidden">
+          <input type="text" id="meta-nombre" placeholder="Nombre de la meta (ej. Ahorro PC)" required />
+          <input type="number" id="meta-objetivo" step="any" placeholder="Monto objetivo ($)" min="0.01" required />
+          <select id="meta-contar">
+            <option value="Depositado">Progreso: Solo Depositado</option>
+            <option value="Total">Progreso: Depositado + Por depositar</option>
+          </select>
+          <button type="submit" class="btn-primary">Guardar meta</button>
+        </form>
+
+        <div id="lista-metas" class="metas-list"></div>
+      </section>
+
+      <!-- Sección de Gastos Mensuales y Únicos -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Gastos (Mensuales / Únicos)</h2>
+          <span class="muted" id="resumen-gastos-mes" style="margin:0;">Mensuales fijos: $0</span>
+        </div>
+
+        <form id="form-gasto" class="form-grid">
+          <label>
+            Fecha
+            <input type="date" id="gasto-fecha" required />
+          </label>
+          <label>
+            Descripción / Gasto
+            <input type="text" id="gasto-descripcion" placeholder="Ej. Transporte, comida, suscripción" required />
+          </label>
+          <label>
+            Categoría
+            <select id="gasto-categoria">
+              <option value="Transporte">Transporte</option>
+              <option value="Comida">Comida</option>
+              <option value="Servicios">Servicios / Suscripciones</option>
+              <option value="Personal">Personal</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </label>
+          <label>
+            Monto (COP)
+            <input type="number" id="gasto-monto" step="any" min="0.01" placeholder="Ej. 12000" required />
+          </label>
+          <label>
+            Frecuencia
+            <select id="gasto-frecuencia">
+              <option value="Mensual">Mensual (fijo)</option>
+              <option value="Único">Único (puntual)</option>
+            </select>
+          </label>
+          <label>
+            Nota (opcional)
+            <input type="text" id="gasto-nota" placeholder="Detalle adicional..." />
+          </label>
+          <div class="full form-footer" style="justify-content:flex-end;">
+            <button type="submit" class="btn-primary">Guardar gasto</button>
+          </div>
+        </form>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Descripción</th>
+                <th>Categoría</th>
+                <th>Frecuencia</th>
+                <th>Monto</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-gastos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Formulario de nuevo registro -->
+      <section class="card">
+        <h2>Registrar trabajo</h2>
+        <form id="form-registro" class="form-grid">
+          <label>
+            Fecha
+            <input type="date" id="reg-fecha" required />
+          </label>
+          <label>
+            Descripción / Trabajo
+            <input type="text" id="reg-descripcion" placeholder="Ej. Turno / servicio realizado" required />
+          </label>
+          <label>
+            Modalidad
+            <select id="reg-modalidad" required>
+              <option value="Día">Día</option>
+              <option value="Medio día">Medio día</option>
+              <option value="Horas">Horas</option>
+              <option value="Semanal">Semanal</option>
+              <option value="Mensual">Mensual</option>
+            </select>
+          </label>
+          <label>
+            Cantidad / Horas / Días
+            <input type="number" id="reg-cantidad" step="any" min="0.01" value="1" required />
+          </label>
+          <label>
+            Tarifa unitaria (COP)
+            <input type="number" id="reg-tarifa" step="any" min="0" required />
+          </label>
+          <label>
+            Estado
+            <select id="reg-estado" required>
+              <option value="En espera">En espera</option>
+              <option value="Pagado">Pagado</option>
+            </select>
+          </label>
+          <label class="full">
+            Notas (opcional)
+            <input type="text" id="reg-notas" placeholder="Detalles adicionales..." />
+          </label>
+          <div class="full form-footer">
+            <span class="preview-pago">Pago debido: <strong id="preview-total">$0</strong></span>
+            <button type="submit" class="btn-primary">Guardar registro</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Tabla de registros -->
+      <section class="card">
+        <div class="section-head">
+          <h2>Historial de registros</h2>
+          <select id="filtro-estado" class="filtro">
+            <option value="Todos">Todos</option>
+            <option value="Pagado">Solo Pagados</option>
+            <option value="En espera">Solo En espera</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Descripción</th>
+                <th>Modalidad</th>
+                <th>Cant.</th>
+                <th>Pago Debido</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-registros"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script src="app.js"></script>
 </body>

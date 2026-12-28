@@ -25,6 +25,35 @@ body {
   padding-bottom: 40px;
 }
 
+/* Pantalla de Login */
+.login-screen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-card h2 {
+  text-align: center;
+  font-size: 1.25rem;
+  margin-bottom: 0;
+}
+
+.login-error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .topbar {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -38,6 +67,12 @@ body {
 }
 
 .topbar h1 { font-size: 1.15rem; }
+
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 
 .container {
   max-width: 960px;

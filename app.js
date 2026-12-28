@@ -9,6 +9,7 @@ let metas = [];
 let depositos = [];
 let gastos = [];
 let saldos = [];
+let modoRegistro = false;
 
 // Muestra hasta 2 decimales solo cuando existen (ej. $40.000 o $4.444,44)
 const fmtCOP = (n) => {
@@ -50,10 +51,22 @@ function bindEvents() {
   document.getElementById("form-gasto").addEventListener("submit", guardarGasto);
   document.getElementById("form-saldo").addEventListener("submit", guardarSaldo);
 
-  // Eventos de Login y Logout
+  // Eventos de Login / Registro / Logout
   const formLogin = document.getElementById("form-login");
   if (formLogin) {
-    formLogin.addEventListener("submit", iniciarSesion);
+    formLogin.addEventListener("submit", manejarAuth);
+  }
+
+  const btnToggleAuth = document.getElementById("btn-toggle-auth");
+  if (btnToggleAuth) {
+    btnToggleAuth.addEventListener("click", () => {
+      modoRegistro = !modoRegistro;
+      document.getElementById("auth-title").textContent = modoRegistro ? "Crear Cuenta" : "Iniciar Sesión";
+      document.getElementById("btn-auth-submit").textContent = modoRegistro ? "Registrarme" : "Entrar";
+      btnToggleAuth.textContent = modoRegistro ? "¿Ya tienes cuenta? Iniciar sesión" : "¿No tienes cuenta? Crear cuenta";
+      document.getElementById("login-error").classList.add("hidden");
+      document.getElementById("login-success").classList.add("hidden");
+    });
   }
 
   const btnLogout = document.getElementById("btn-logout");
@@ -77,26 +90,52 @@ async function verificarSesion() {
   }
 }
 
-async function iniciarSesion(e) {
+async function manejarAuth(e) {
   e.preventDefault();
   const loginError = document.getElementById("login-error");
-  if (loginError) loginError.style.display = "none";
+  const loginSuccess = document.getElementById("login-success");
+  loginError.classList.add("hidden");
+  loginSuccess.classList.add("hidden");
 
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
 
-  const { error } = await db.auth.signInWithPassword({ email, password });
-  if (error) {
-    if (loginError) {
-      loginError.textContent = "Correo o contraseña incorrectos.";
-      loginError.style.display = "block";
+  if (modoRegistro) {
+    const { data, error } = await db.auth.signUp({ email, password });
+    if (error) {
+      loginError.textContent = "Error al crear cuenta: " + error.message;
+      loginError.classList.remove("hidden");
+      return;
+    }
+
+    if (data.session) {
+      await crearTarifasIniciales();
+      await verificarSesion();
     } else {
-      alert("Correo o contraseña incorrectos.");
+      loginSuccess.textContent = "Cuenta creada. Revisa tu correo para confirmarla e inicia sesión.";
+      loginSuccess.classList.remove("hidden");
     }
     return;
   }
 
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) {
+    loginError.textContent = "Correo o contraseña incorrectos.";
+    loginError.classList.remove("hidden");
+    return;
+  }
+
   await verificarSesion();
+}
+
+async function crearTarifasIniciales() {
+  const modalidades = ["Día", "Medio día", "Horas", "Semanal", "Mensual"];
+  const { data: existentes } = await db.from("tarifas").select("id");
+  if (existentes && existentes.length > 0) return;
+
+  await db.from("tarifas").insert(
+    modalidades.map((modalidad) => ({ modalidad, valor: 0 }))
+  );
 }
 
 async function cerrarSesion() {
@@ -127,6 +166,13 @@ async function cargarTodo() {
   depositos = dRes.data || [];
   gastos = gRes.data || [];
   saldos = sRes.data || [];
+
+  // Si es un usuario nuevo sin tarifas, se las creamos automáticamente
+  if (!tarifas.length) {
+    await crearTarifasIniciales();
+    const { data } = await db.from("tarifas").select("*").order("id");
+    tarifas = data || [];
+  }
 
   renderTarifas();
   aplicarTarifaModalidad();

@@ -8,10 +8,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- Pantalla de Inicio de Sesión -->
+  <!-- Pantalla de Inicio de Sesión / Registro -->
   <div id="login-screen" class="login-screen">
     <form id="form-login" class="card login-card">
-      <h2>Iniciar Sesión</h2>
+      <h2 id="auth-title">Iniciar Sesión</h2>
       <p class="muted" style="text-align:center; margin-bottom:4px;">Registro de Trabajo y Pagos</p>
       <label>
         Correo
@@ -19,10 +19,14 @@
       </label>
       <label>
         Contraseña
-        <input type="password" id="login-password" placeholder="••••••••" required />
+        <input type="password" id="login-password" placeholder="Mínimo 6 caracteres" minlength="6" required />
       </label>
-      <button type="submit" class="btn-primary" style="margin-top:6px;">Entrar</button>
+      <button type="submit" id="btn-auth-submit" class="btn-primary" style="margin-top:6px;">Entrar</button>
+      <button type="button" id="btn-toggle-auth" class="btn-secondary" style="font-size:0.85rem;">
+        ¿No tienes cuenta? Crear cuenta
+      </button>
       <p id="login-error" class="login-error hidden"></p>
+      <p id="login-success" class="muted hidden" style="color:var(--paid-txt); text-align:center; margin:0;"></p>
     </form>
   </div>
 
